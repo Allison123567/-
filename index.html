@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>刷题助手</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 首页 -->
+        <div id="page-home" class="page active">
+            <div class="header">
+                <h1>刷题助手</h1>
+                <p>选择题练习 · 错题收集 · 自动解析</p>
+            </div>
+            <div class="menu">
+                <div class="menu-item" onclick="showPage('practice')">
+                    <div class="menu-icon">📝</div>
+                    <div class="menu-text">开始练习</div>
+                </div>
+                <div class="menu-item" onclick="showPage('wrong')">
+                    <div class="menu-icon">❌</div>
+                    <div class="menu-text">错题本</div>
+                    <div class="menu-badge" id="wrong-count">0</div>
+                </div>
+                <div class="menu-item" onclick="showPage('stats')">
+                    <div class="menu-icon">📊</div>
+                    <div class="menu-text">统计</div>
+                </div>
+                <div class="menu-item" onclick="showPage('import')">
+                    <div class="menu-icon">📥</div>
+                    <div class="menu-text">导入题库</div>
+                </div>
+            </div>
+            <div class="bank-select">
+                <label>选择题库：</label>
+                <select id="bank-select" onchange="changeBank()">
+                    <option value="history">近代史纲要</option>
+                </select>
+                <span id="question-count">共 0 题</span>
+            </div>
+            <div class="progress-info" id="progress-info" style="display:none">
+                <div class="progress-text">上次进度：<span id="last-progress"></span></div>
+                <button class="btn-reset" onclick="resetProgress()">重新开始</button>
+            </div>
+        </div>
+
+        <!-- 练习页 -->
+        <div id="page-practice" class="page">
+            <div class="practice-header">
+                <button class="btn-back" onclick="showPage('home')">← 返回</button>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <span id="progress-text">0/0</span>
+            </div>
+            <div class="question-card" id="question-card">
+                <div class="question-number" id="question-number">第 1 题</div>
+                <div class="question-text" id="question-text"></div>
+                <div class="options" id="options"></div>
+                <div id="explanation-section" style="display:none">
+                    <div class="correct-answer" id="correct-answer"></div>
+                    <div class="explanation-label">解析：</div>
+                    <textarea id="explanation-input" placeholder="输入解析说明（可选）..."></textarea>
+                    <button class="btn-save-exp" onclick="saveCurrentExplanation()">保存解析</button>
+                </div>
+            </div>
+            <div class="practice-footer">
+                <button class="btn-submit" id="btn-submit" onclick="submitAnswer()">提交答案</button>
+                <button class="btn-next" id="btn-next" onclick="nextQuestion()" style="display:none">下一题 →</button>
+            </div>
+        </div>
+
+        <!-- 结果页 -->
+        <div id="page-result" class="page">
+            <div class="result-card">
+                <div class="result-icon" id="result-icon">✓</div>
+                <div class="result-text" id="result-text"></div>
+                <div class="result-explanation" id="result-explanation"></div>
+                <div class="result-actions">
+                    <button class="btn-next" onclick="nextQuestion()">下一题 →</button>
+                    <button class="btn-back" onclick="showPage('home')">返回首页</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 错题本 -->
+        <div id="page-wrong" class="page">
+            <div class="practice-header">
+                <button class="btn-back" onclick="showPage('home')">← 返回</button>
+                <h2>错题本</h2>
+                <button class="btn-action" onclick="practiceWrong()">重做错题</button>
+            </div>
+            <div class="wrong-list" id="wrong-list"></div>
+            <div class="empty-state" id="empty-wrong" style="display:none">
+                <p>暂无错题</p>
+            </div>
+        </div>
+
+        <!-- 统计页 -->
+        <div id="page-stats" class="page">
+            <div class="practice-header">
+                <button class="btn-back" onclick="showPage('home')">← 返回</button>
+                <h2>统计</h2>
+                <button class="btn-action danger" onclick="clearHistory()">清除记录</button>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-total">0</div>
+                    <div class="stat-label">已做题数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-correct">0</div>
+                    <div class="stat-label">正确数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-accuracy">0%</div>
+                    <div class="stat-label">正确率</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="stat-wrong">0</div>
+                    <div class="stat-label">错题数</div>
+                </div>
+            </div>
+            <div class="history-list" id="history-list"></div>
+        </div>
+
+        <!-- 导入页 -->
+        <div id="page-import" class="page">
+            <div class="practice-header">
+                <button class="btn-back" onclick="showPage('home')">← 返回</button>
+                <h2>导入题库</h2>
+            </div>
+            <div class="import-section">
+                <h3>导入JSON题库</h3>
+                <p class="hint">支持以下格式的JSON文件：</p>
+                <pre class="format-hint">[
+  {
+    "id": 1,
+    "question": "题目内容",
+    "options": ["A. 选项1", "B. 选项2", "C. 选项3", "D. 选项4"],
+    "answer": "A",
+    "explanation": "解析说明",
+    "category": "分类"
+  }
+]</pre>
+                <input type="file" id="file-input" accept=".json" onchange="importFile(event)">
+                <button class="btn-submit" onclick="document.getElementById('file-input').click()">选择文件</button>
+                <div class="import-result" id="import-result"></div>
+            </div>
+            <div class="import-section">
+                <h3>手动添加题目</h3>
+                <textarea id="manual-input" placeholder="粘贴JSON格式题目..."></textarea>
+                <button class="btn-submit" onclick="importManual()">导入</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="questions_history.json" type="application/json" id="questions-data"></script>
+    <script src="app.js"></script>
+</body>
+</html>
